@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Snake Game</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #111;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    canvas {
+      background-color: #222;
+      border: 1px solid #fff;
+      width: 90vw;
+      max-width: 400px;
+      height: 90vw;
+      max-height: 400px;
+      touch-action: none;
+    } 
+
+    .controls {
+    margin-top: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+
+   }
+
+   .controls button {
+    width: 60px;
+    height: 60px;
+    font-size: 1.2em;
+    border-radius: 10px;
+    border: none;
+    background: #333;
+    color: #fff;
+    box-shadow: 0 2px 6px #0006;
+
+   }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1> Snake Game</h1>
+  <canvas id="game" width="400" height="400"></canvas>
+  <div class="controls">
+
+  <button id="up">▲</button>
+  <button id="left">◀</button>
+  <button id="down">▼</button>
+  <button id="right">▶</button>
+
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const scale = 20;
+    const rows = canvas.height / scale;
+    const columns = canvas.width / scale;
+
+    let snake;
+    let food;
+
+    (function setup() {
+      snake = new Snake();
+      food = randomFood();
+      window.setInterval(() => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        snake.update();
+        snake.draw();
+
+        ctx.fillStyle = "white";
+        ctx.fillRect(food.x, food.y, scale, scale);
+
+        if (snake.eat(food)) {
+          food = randomFood();
+        }
+
+        snake.checkCollision();
+      }, 150);
+    })();
+
+    function randomFood() {
+      const x = Math.floor(Math.random() * columns) * scale;
+      const y = Math.floor(Math.random() * rows) * scale;
+      return { x, y };
+    }
+
+    window.addEventListener("keydown", e => {
+      const direction = e.key.replace("Arrow", "");
+      snake.changeDirection(direction);
+    });
+   let touchStartX = null;
+let touchStartY = null;
+
+canvas.addEventListener("touchstart", function(e) {
+  const touch = e.touches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+});
+
+canvas.addEventListener("touchend", function(e) {
+  if (touchStartX === null || touchStartY === null) return;
+  const touch = e.changedTouches[0];
+  const dx = touch.clientX - touchStartX;
+  const dy = touch.clientY - touchStartY;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 30) snake.changeDirection("Right");
+    else if (dx < -30) snake.changeDirection("Left");
+  } else {
+    if (dy > 30) snake.changeDirection("Down");
+    else if (dy < -30) snake.changeDirection("Up");
+  }
+  touchStartX = null;
+  touchStartY = null;
+});
+    function Snake() {
+      this.x = 0;
+      this.y = 0;
+      this.xSpeed = scale;
+      this.ySpeed = 0;
+      this.total = 0;
+      this.tail = [];
+
+      this.draw = function () {
+        ctx.fillStyle = "red";
+        for (let i = 0; i < this.tail.length; i++) {
+          ctx.fillRect(this.tail[i].x, this.tail[i].y, scale, scale);
+        }
+        ctx.fillRect(this.x, this.y, scale, scale);
+      };
+
+      this.update = function () {
+        for (let i = 0; i < this.tail.length - 1; i++) {
+          this.tail[i] = this.tail[i + 1];
+        }
+
+        if (this.total >= 1) {
+          this.tail[this.total - 1] = { x: this.x, y: this.y };
+        }
+
+        this.x += this.xSpeed;
+        this.y += this.ySpeed;
+      };
+
+      this.changeDirection = function (dir) {
+        switch (dir) {
+          case "Up":
+            if (this.ySpeed === 0) {
+              this.xSpeed = 0;
+              this.ySpeed = -scale;
+            }
+            break;
+          case "Down":
+            if (this.ySpeed === 0) {
+              this.xSpeed = 0;
+              this.ySpeed = scale;
+            }
+            break;
+          case "Left":
+            if (this.xSpeed === 0) {
+              this.xSpeed = -scale;
+              this.ySpeed = 0;
+            }
+            break;
+          case "Right":
+            if (this.xSpeed === 0) {
+              this.xSpeed = scale;
+              this.ySpeed = 0;
+            }
+            break;
+        }
+      };
+
+      this.eat = function (food) {
+        if (this.x === food.x && this.y === food.y) {
+          this.total++;
+          return true;
+        }
+        return false;
+      };
+
+      this.checkCollision = function () {
+        for (let i = 0; i < this.tail.length; i++) {
+          if (this.x === this.tail[i].x && this.y === this.tail[i].y) {
+            alert("Game Over!");
+            this.total = 0;
+            this.tail = [];
+            this.x = 0;
+            this.y = 0;
+            this.xSpeed = scale;
+            this.ySpeed = 0;
+          }
+        }
+
+        // Wall collision
+        
+    // Wall wrap-around
+if (this.x >= canvas.width) {
+  this.x = 0;
+} else if (this.x < 0) {
+  this.x = canvas.width - scale;
+}
+if (this.y >= canvas.height) {
+  this.y = 0;
+} else if (this.y < 0) {
+  this.y = canvas.height - scale;
+}
+
+      };
+    }
+  </script>
+</body>
+</html>
